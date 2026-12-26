@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WBC Combat 3D</title>
+<meta name="claude:search" content="Jeu de lutte en 3D, jouable au doigt sur téléphone ou au clavier. Deux modes : le Tapis libre à trois boutons et la lutte Olympique avec le combat au sol. Des paliers de cinq combats, des cartes de joueurs, maillots, chaussures et tapis à gagner, un cadeau chaque jour.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="WBC Combat"><meta name="theme-color" content="#0a0e17">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
+<style>
+@font-face{font-family:Titre;src:url(titre.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a0e17;color:#fff;font:600 17px/1.4 Inter,-apple-system,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#jeu{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0;-webkit-tap-highlight-color:transparent}
+#attente{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 38%,#24407f,#0a0e17 68%)}
+#attente img{width:min(56vw,44vh,290px);height:auto}
+h1{margin:0;font:italic 900 clamp(38px,11vw,64px)/1 Titre,Inter,sans-serif;text-transform:uppercase}
+#attente>div{width:min(76vw,340px);height:16px;margin-top:14px;border-radius:8px;background:#1b2437;overflow:hidden}
+#barre{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(#ff9a50,#ff6a1a)}
+p{margin:0;max-width:34em;color:#cbd5e6}
+</style>
+</head>
+<body>
+<div id="jeu"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+<div id="attente" role="status"><img src="logo.webp" alt="Wrestling Battle Card" width="512" height="512"><h1>Combat 3D</h1><div><span id="barre"></span></div><p id="message">Le tapis se prépare…</p></div>
+<script>
+// Unity sait se passer de cette nouveauté des navigateurs, et le toucher marche mieux sans.
+try { WebAssembly.promising = undefined; WebAssembly.Suspending = undefined; } catch (e) {}
+const $ = i => document.getElementById(i);
+const dire = t => { $('attente').hidden = false; $('attente').style.display = ''; $('message').textContent = t; };
+const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+const config = {
+  arguments: [],
+  dataUrl: "Build/Web.data.unityweb",
+  frameworkUrl: "Build/Web.framework.js.unityweb",
+  codeUrl: "Build/Web.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "WBC", productName: "WBC Combat 3D", productVersion: "0.1",
+  // Un téléphone a un écran très fin : on dessine un peu moins de points pour rester fluide.
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.5),
+  showBanner: (m, type) => { console.warn(m); if (type === 'error') dire("Le jeu n'a pas pu démarrer : " + m); }
+};
+const s = document.createElement('script');
+s.src = "Build/Web.loader.js";
+s.onerror = () => dire("Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page.");
+s.onload = () => createUnityInstance($('unity-canvas'), config, p => { $('barre').style.width = Math.round(p * 100) + '%'; })
+  .then(u => { window.jeuUnity = u; $('attente').style.display = 'none'; })
+  .catch(e => dire("Le jeu n'a pas pu démarrer sur cet appareil. " + e));
+document.body.append(s);
+</script>
+</body>
+</html>
