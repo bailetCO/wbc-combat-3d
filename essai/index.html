@@ -6,6 +6,8 @@
 <meta name="claude:search" content="Jeu de lutte en 3D, jouable au doigt sur téléphone ou au clavier. Deux modes : le Tapis libre à trois boutons et la lutte Olympique avec le combat au sol. Des paliers de cinq combats, des cartes de joueurs, maillots, chaussures et tapis à gagner, un cadeau chaque jour.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="WBC Combat"><meta name="theme-color" content="#0a0e17">
+<!-- L'aperçu du lien, quand on le partage. Les adresses doivent être complètes. -->
+<meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:title" content="WBC Combat 3D"><meta property="og:description" content="La lutte en 3D, gratuite, sur ton téléphone. Projette, esquive, défie tes amis !"><meta property="og:url" content="https://bailetco.github.io/wbc-combat-3d/"><meta property="og:image" content="https://bailetco.github.io/wbc-combat-3d/image-lien.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Papy Pont, la tête en bas, projette Le Menhir"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="WBC Combat 3D"><meta name="twitter:description" content="La lutte en 3D, gratuite, sur ton téléphone."><meta name="twitter:image" content="https://bailetco.github.io/wbc-combat-3d/image-lien.jpg">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <style>
 @font-face{font-family:Titre;src:url(titre.woff2) format('woff2')}
@@ -13,22 +15,30 @@
 html,body{margin:0;height:100%;background:#0a0e17;color:#fff;font:600 17px/1.4 Inter,-apple-system,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #jeu{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 canvas{display:block;width:100%;height:100%;touch-action:none;outline:0;-webkit-tap-highlight-color:transparent}
-#attente{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 38%,#24407f,#0a0e17 68%)}
-#attente img{width:min(56vw,44vh,290px);height:auto}
-h1{margin:0;font:italic 900 clamp(38px,11vw,64px)/1 Titre,Inter,sans-serif;text-transform:uppercase}
-#attente>div{width:min(76vw,340px);height:16px;margin-top:14px;border-radius:8px;background:#1b2437;overflow:hidden}
-#barre{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(#ff9a50,#ff6a1a)}
+/* Le chargement : une illustration en largeur, calée en haut ; son bas fond vers la couleur de la page. Écran large : elle reste entière, au milieu. */
+#attente{position:fixed;inset:0;z-index:5;background:#0a0e17;text-align:center;transition:opacity .35s}
+#attente[hidden]{display:none}
+#affiche{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;height:auto;object-fit:contain}
+#bas{position:absolute;left:50%;top:75%;transform:translateX(-50%);width:min(88vw,50vh);display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.6vh,16px)}
+h1{margin:0;font:italic 900 clamp(17px,min(6.6vw,3.7vh),40px)/1.05 Titre,Inter,sans-serif;text-transform:uppercase;text-shadow:0 2px 8px #0a0e17}
+#piste{width:84%;height:clamp(8px,1.9vh,16px);border-radius:8px;background:#26314a;overflow:hidden}
+#barre{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(#ff9a50,#ff6a1a);transition:width .2s}
+#message{font-size:clamp(12px,2vh,17px)}
 p{margin:0;max-width:34em;color:#cbd5e6}
 </style>
 </head>
 <body>
 <div id="jeu"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
-<div id="attente" role="status"><img src="logo.webp" alt="Wrestling Battle Card" width="512" height="512"><h1>Combat 3D</h1><div><span id="barre"></span></div><p id="message">Le tapis se prépare…</p></div>
+<div id="attente" role="status"><img id="affiche" alt="" width="1080" height="1920"><div id="bas"><h1></h1><div id="piste"><span id="barre"></span></div><p id="message">Chargement…</p></div></div>
+<script>
+// Une des cinq scènes, au hasard ; les autres ne sont pas téléchargées. Jamais deux fois la même de suite.
+(() => { const p = ['Papy s’échauffe… enfin, presque.', 'Ça va chauffer sous les moustaches !', 'Les freins sont en option.', 'Certains sont durs à bouger.', 'Même les bébés sont dangereux ici.']; let n = Math.floor(Math.random() * 5); try { if (+sessionStorage.getItem('wbc-scene') === n + 1) n = (n + 1) % 5; sessionStorage.setItem('wbc-scene', n + 1); } catch (e) {} document.getElementById('affiche').src = 'chargement-' + (n + 1) + '.webp'; document.querySelector('#attente h1').textContent = p[n]; })();
+</script>
 <script>
 // Unity sait se passer de cette nouveauté des navigateurs, et le toucher marche mieux sans.
 try { WebAssembly.promising = undefined; WebAssembly.Suspending = undefined; } catch (e) {}
 const $ = i => document.getElementById(i);
-const dire = t => { $('attente').hidden = false; $('attente').style.display = ''; $('message').textContent = t; };
+const dire = t => { $('attente').hidden = false; $('attente').style.opacity = 1; $('message').textContent = t; };
 const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
 const config = {
   arguments: [],
@@ -44,7 +54,7 @@ const config = {
 // La version d'essai (dossier /essai/) a sa propre partie : elle part d'une copie de la vraie, et n'y touche jamais.
 const ESSAI = location.pathname.includes('/essai/'); window.WBC_PREF = ESSAI ? 'wbc3dessai-' : 'wbc3d-';
 try { if (ESSAI && localStorage.getItem('wbc3dessai-essai') !== '2') { /* un nouvel essai repart d'une copie fraîche */ for (const k of Object.keys(localStorage)) if (k.startsWith('wbc3dessai-')) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (/^wbc3d-(id$|v2-)/.test(k)) localStorage.setItem('wbc3dessai-' + k.slice(6), localStorage.getItem(k)); localStorage.setItem('wbc3dessai-essai', '2'); localStorage.setItem('wbc3dessai-v2-lutte-tout', '1'); } } catch (e) {}
-if (ESSAI) { $('attente').querySelector('h1').textContent = 'Version d’essai'; document.title = 'WBC Combat 3D, essai'; }
+if (ESSAI) { $('message').textContent = 'Version d’essai · Chargement…'; document.title = 'WBC Combat 3D, essai'; }
 // Un lien « ma partie » : on montre ce qu'il contient, et on ne remplace rien sans un oui.
 function reprendre() {
   return new Promise(suite => {
@@ -61,7 +71,7 @@ const s = document.createElement('script');
 s.src = "Build/Web.loader.js";
 s.onerror = () => dire("Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page.");
 s.onload = () => createUnityInstance($('unity-canvas'), config, p => { $('barre').style.width = Math.round((debut + (1 - debut) * p) * 100) + '%'; })
-  .then(u => { window.jeuUnity = u; $('attente').style.display = 'none'; })
+  .then(u => { window.jeuUnity = u; /* le temps que la première image du jeu soit là : pas d'écran noir */ setTimeout(() => { $('attente').style.opacity = 0; setTimeout(() => $('attente').hidden = true, 380); }, 350); })
   .catch(e => dire("Le jeu n'a pas pu démarrer sur cet appareil. " + e));
 // Les gros fichiers restent sur le téléphone : aux visites suivantes on demande seulement s'ils ont changé. Sans réseau, on joue avec ceux qu'on a.
 async function garder(url, avance) {
