@@ -53,7 +53,7 @@ const config = {
 };
 // La version d'essai (dossier /essai/) a sa propre partie : elle part d'une copie de la vraie, et n'y touche jamais.
 const ESSAI = location.pathname.includes('/essai/'); window.WBC_PREF = ESSAI ? 'wbc3dessai-' : 'wbc3d-';
-try { if (ESSAI && !localStorage.getItem('wbc3dessai-essai')) { for (const k of Object.keys(localStorage)) if (/^wbc3d-(id$|v2-)/.test(k)) localStorage.setItem('wbc3dessai-' + k.slice(6), localStorage.getItem(k)); localStorage.setItem('wbc3dessai-essai', '1'); } } catch (e) {}
+try { if (ESSAI && localStorage.getItem('wbc3dessai-essai') !== '2') { /* un nouvel essai repart d'une copie fraîche */ for (const k of Object.keys(localStorage)) if (k.startsWith('wbc3dessai-')) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (/^wbc3d-(id$|v2-)/.test(k)) localStorage.setItem('wbc3dessai-' + k.slice(6), localStorage.getItem(k)); localStorage.setItem('wbc3dessai-essai', '2'); localStorage.setItem('wbc3dessai-v2-lutte-tout', '1'); } } catch (e) {}
 if (ESSAI) { $('message').textContent = 'Version d’essai · Chargement…'; document.title = 'WBC Combat 3D, essai'; }
 // Un lien « ma partie » : on montre ce qu'il contient, et on ne remplace rien sans un oui.
 function reprendre() {
