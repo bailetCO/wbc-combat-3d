@@ -71,7 +71,7 @@ const s = document.createElement('script');
 s.src = "Build/Web.loader.js";
 s.onerror = () => dire("Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page.");
 s.onload = () => createUnityInstance($('unity-canvas'), config, p => { $('barre').style.width = Math.round((debut + (1 - debut) * p) * 100) + '%'; })
-  .then(u => { window.jeuUnity = u; /* le temps que la première image du jeu soit là : pas d'écran noir */ setTimeout(() => { $('attente').style.opacity = 0; setTimeout(() => $('attente').hidden = true, 380); }, 350); })
+  .then(u => { window.jeuUnity = u; /* le temps que la première image du jeu soit là : pas d'écran noir */ const t0 = Date.now(), voir = () => { if (!window.WBC_PRET && Date.now() - t0 < 12000) return setTimeout(voir, 60); setTimeout(() => { $('attente').style.opacity = 0; setTimeout(() => $('attente').hidden = true, 380); }, 250); }; voir(); })
   .catch(e => dire("Le jeu n'a pas pu démarrer sur cet appareil. " + e));
 // Les gros fichiers restent sur le téléphone : aux visites suivantes on demande seulement s'ils ont changé. Sans réseau, on joue avec ceux qu'on a.
 async function garder(url, avance) {
@@ -88,7 +88,10 @@ async function preparer() {
   try { const u = await Promise.all(f.map((k, i) => garder(config[k], p => { fait[i] = p; $('barre').style.width = Math.round(80 * (poids[0] * fait[0] + poids[1] * fait[1] + poids[2] * fait[2])) + '%'; }))); f.forEach((k, i) => config[k] = u[i]); debut = .8; } catch (e) { console.warn('sans mémoire : ' + e); }
 }
 let debut = 0;
-reprendre().then(preparer).then(() => document.body.append(s));
+// Sans dessin 3D, inutile de tout télécharger : on le dit tout de suite.
+const troisD = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
+if (troisD()) reprendre().then(preparer).then(() => document.body.append(s));
+else { dire('Ce navigateur ne sait pas afficher la 3D du jeu. Ouvre ce lien dans Safari ou Chrome, à jour, ou réessaie.'); const r = document.createElement('button'); r.textContent = 'RÉESSAYER'; r.style.cssText = 'margin-top:14px;padding:14px 26px;border:0;border-radius:14px;background:#ff6a1a;color:#0a0e17;font:italic 900 24px Titre,sans-serif;pointer-events:auto'; r.onclick = () => location.reload(); $('message').after(r); }
 </script>
 </body>
 </html>
