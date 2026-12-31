@@ -2,3 +2,4 @@ lieu-panier-6511c41376.suite 1798680476
 images-1-95ee83ad0c.suite 1798700720
 lieu-bresil-634c04e452.suite 1798722694
 lieu-couronne-f15b65e4c9.suite 1798722694
+lieu-couronne-b4c9dbb526.suite 1798734441
