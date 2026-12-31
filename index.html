@@ -53,7 +53,7 @@ const config = {
 };
 // La version d'essai (dossier /essai/) a sa propre partie : elle part d'une copie de la vraie, et n'y touche jamais.
 const ESSAI = location.pathname.includes('/essai/'); window.WBC_PREF = ESSAI ? 'wbc3dessai-' : 'wbc3d-';
-try { if (ESSAI && localStorage.getItem('wbc3dessai-essai') !== '14') { /* un nouvel essai repart d'une copie fraîche */ for (const k of Object.keys(localStorage)) if (k.startsWith('wbc3dessai-')) { localStorage.setItem('wbc3davant-' + k.slice(11), localStorage.getItem(k)); /* l'essai d'avant reste gardé de côté */ localStorage.removeItem(k); } for (const k of Object.keys(localStorage)) if (/^wbc3d-(id$|v2-)/.test(k)) localStorage.setItem('wbc3dessai-' + k.slice(6), localStorage.getItem(k)); localStorage.setItem('wbc3dessai-essai', '14'); localStorage.setItem('wbc3dessai-v2-lutte-tout', '1'); } } catch (e) {}
+try { if (ESSAI && localStorage.getItem('wbc3dessai-essai') !== '15') { /* un nouvel essai repart d'une copie fraîche */ for (const k of Object.keys(localStorage)) if (k.startsWith('wbc3dessai-')) { localStorage.setItem('wbc3davant-' + k.slice(11), localStorage.getItem(k)); /* l'essai d'avant reste gardé de côté */ localStorage.removeItem(k); } for (const k of Object.keys(localStorage)) if (/^wbc3d-(id$|v2-)/.test(k)) localStorage.setItem('wbc3dessai-' + k.slice(6), localStorage.getItem(k)); localStorage.setItem('wbc3dessai-essai', '15'); localStorage.setItem('wbc3dessai-v2-lutte-tout', '1'); } } catch (e) {}
 if (ESSAI) { $('message').textContent = 'Version d’essai · Chargement…'; document.title = 'WBC Combat 3D, essai'; }
 // Un lien « ma partie » : on montre ce qu'il contient, et on ne remplace rien sans un oui.
 function reprendre() {
@@ -78,7 +78,7 @@ async function garder(url, avance) {
   const c = await caches.open('wbc3d-jeu'), ici = new URL(url, location.href).href; let neuf = null, vieux = await c.match(ici);
   try { const h = await fetch(ici, { method: 'HEAD', cache: 'no-cache' }); if (h.ok) neuf = h.headers.get('etag') || h.headers.get('last-modified'); } catch (e) { if (!vieux) throw e; }
   if (!vieux || neuf && vieux.headers.get('x-wbc') !== neuf) {
-    const r = await fetch(ici); if (!r.ok) throw new Error(r.status); const total = +r.headers.get('content-length') || 0, l = r.body.getReader(), m = []; let lu = 0; for (;;) { const { done, value } = await l.read(); if (done) break; m.push(value); lu += value.length; if (total) avance(Math.min(1, lu / total)); }
+    const r = await fetch(ici, { cache: 'no-cache' }); /* sinon le navigateur peut rendre l'ancien fichier pendant dix minutes */ if (!r.ok) throw new Error(r.status); const total = +r.headers.get('content-length') || 0, l = r.body.getReader(), m = []; let lu = 0; for (;;) { const { done, value } = await l.read(); if (done) break; m.push(value); lu += value.length; if (total) avance(Math.min(1, lu / total)); }
     const b = new Blob(m); try { await c.put(ici, new Response(b, { headers: { 'x-wbc': neuf || '', 'content-type': 'application/octet-stream' } })); } catch (e) {} avance(1); return URL.createObjectURL(b);
   }
   avance(1); return URL.createObjectURL(await vieux.blob());
