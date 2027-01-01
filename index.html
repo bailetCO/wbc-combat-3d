@@ -25,11 +25,35 @@ h1{margin:0;font:italic 900 clamp(17px,min(6.6vw,3.7vh),40px)/1.05 Titre,Inter,s
 #barre{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(#ff9a50,#ff6a1a);transition:width .2s}
 #message{font-size:clamp(12px,2vh,17px)}
 p{margin:0;max-width:34em;color:#cbd5e6}
+/* « Mise à jour disponible » : seulement au menu, sous la barre du haut. */
+#maj{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + clamp(64px,12.4vh,112px));width:min(92vw,430px);display:flex;align-items:center;gap:10px;padding:11px 12px 11px 15px;border:3px solid #0a0e17;border-radius:14px;background:#ff6a1a;color:#0a0e17;text-align:left;box-shadow:0 6px 18px #0009}
+#maj[hidden]{display:none}#maj b{flex:1;font:italic 900 24px/1 Titre,sans-serif;text-transform:uppercase}#maj small{display:block;margin-top:3px;font:600 13px/1.25 Inter,-apple-system,Roboto,sans-serif;text-transform:none}#maj button{flex:none;min-height:46px;padding:0 16px;border:0;border-radius:10px;background:#0a0e17;color:#fff;font:italic 900 22px Titre,sans-serif}
 </style>
 </head>
 <body>
 <div id="jeu"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
 <div id="attente" role="status"><img id="affiche" alt="" width="1080" height="1920"><div id="bas"><h1></h1><div id="piste"><span id="barre"></span></div><p id="message">Chargement…</p></div></div>
+<div id="maj" role="status" hidden><b></b><button></button></div>
+<script>
+// La version de cette page (publier.sh y met la date) et celle du site. Un jeu posé sur l'écran d'accueil ne se recharge jamais tout seul : c'est lui qui demande.
+(() => {
+  const MOI = +'202701011938' || 0, boite = document.getElementById('maj'), [mot, ok] = boite.children; let neuve = 0, vu = 0, decale = false, enRoute = false; window.WBC_VERSION = MOI;
+  if (/[?&]maj=/.test(location.search)) { const q = location.search.replace(/([?&])maj=\d*&?/, '$1').replace(/[?&]$/, ''); history.replaceState(null, '', location.pathname + q + location.hash); }
+  const ecrire = (t, s, b) => { mot.textContent = t; const p = document.createElement('small'); p.textContent = s; mot.append(p); ok.textContent = b; boite.hidden = false; };
+  const montrer = () => { if (enRoute) return; if (neuve && (window.WBC_MENU || decale)) ecrire('Mise à jour disponible', 'Ta progression ne bouge pas', 'OK'); else if (!decale) boite.hidden = true; };
+  // Hors ligne ou en panne : on ne dit rien, on joue.
+  const demander = async force => { if (!MOI || neuve || !force && Date.now() - vu < 60000) return neuve; vu = Date.now(); try { const c = new AbortController(), t = setTimeout(() => c.abort(), 4000), r = await fetch('version.json?' + Date.now(), { cache: 'no-store', signal: c.signal }); clearTimeout(t); if (r.ok) { const n = +(await r.json()).version || 0; if (n > MOI) neuve = n; } } catch (e) {} montrer(); return neuve; };
+  // La page elle-même peut rester dix minutes dans la mémoire du navigateur : on la redemande d'abord, puis on y va.
+  const partir = window.wbcRecharger = async () => { if (enRoute) return; enRoute = true; ecrire('Mise à jour…', 'Un petit instant', ''); ok.hidden = true; try { await Promise.race([fetch(location.pathname, { cache: 'reload' }), new Promise(r => setTimeout(r, 5000))]); } catch (e) {} const q = location.search.replace(/^\?/, ''); location.replace(location.pathname + '?' + (q ? q + '&' : '') + 'maj=' + (neuve || Date.now()) + location.hash); };
+  ok.onclick = () => { if (neuve) partir(); else { decale = false; boite.hidden = true; } };
+  window.wbcAccueil = la => { window.WBC_MENU = la; if (la) { decale = false; demander(); } montrer(); };
+  // Deux amis avec deux versions : celui qui est en retard a le bouton, l'autre sait pourquoi.
+  window.wbcDecalage = async () => { decale = true; if (await demander(true)) return montrer(); ecrire('Pas la même version', 'Ton ami doit fermer le jeu et le rouvrir', 'OK'); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) demander(); }); addEventListener('pageshow', e => { if (e.persisted) demander(); }); setInterval(() => { if (window.WBC_MENU) demander(); }, 300000);
+  // Au démarrage, rien n'est commencé : si la page est vieille, on prend la neuve tout de suite, une seule fois.
+  window.wbcDepart = async () => { const n = await demander(true); if (!n) return false; try { if (sessionStorage.getItem('wbc-maj') === String(n)) return false; sessionStorage.setItem('wbc-maj', n); } catch (e) { return false; } partir(); return true; };
+})();
+</script>
 <script>
 // Une des cinq scènes, au hasard ; les autres ne sont pas téléchargées. Jamais deux fois la même de suite.
 (() => { const p = ['Papy s’échauffe… enfin, presque.', 'Ça va chauffer sous les moustaches !', 'Les freins sont en option.', 'Certains sont durs à bouger.', 'Même les bébés sont dangereux ici.']; let n = Math.floor(Math.random() * 5); try { if (+sessionStorage.getItem('wbc-scene') === n + 1) n = (n + 1) % 5; sessionStorage.setItem('wbc-scene', n + 1); } catch (e) {} document.getElementById('affiche').src = 'chargement-' + (n + 1) + '.webp'; document.querySelector('#attente h1').textContent = p[n]; })();
@@ -68,7 +92,7 @@ function reprendre() {
   });
 }
 const s = document.createElement('script');
-s.src = "Build/Web.loader.js";
+s.src = "Build/Web.loader.js" + (window.WBC_VERSION ? "?" + window.WBC_VERSION : ""); /* jamais un vieux chargeur avec un jeu neuf */
 s.onerror = () => dire("Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page.");
 s.onload = () => createUnityInstance($('unity-canvas'), config, p => { $('barre').style.width = Math.round((debut + (1 - debut) * p) * 100) + '%'; })
   .then(u => { window.jeuUnity = u; /* le temps que la première image du jeu soit là : pas d'écran noir */ const t0 = Date.now(), voir = () => { if (!window.WBC_PRET && Date.now() - t0 < 12000) return setTimeout(voir, 60); setTimeout(() => { $('attente').style.opacity = 0; setTimeout(() => $('attente').hidden = true, 380); }, 250); }; voir(); })
@@ -90,7 +114,7 @@ async function preparer() {
 let debut = 0;
 // Sans dessin 3D, inutile de tout télécharger : on le dit tout de suite.
 const troisD = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
-if (troisD()) reprendre().then(preparer).then(() => document.body.append(s));
+if (troisD()) wbcDepart().then(part => part || reprendre().then(preparer).then(() => document.body.append(s)));
 else { dire('Ce navigateur ne sait pas afficher la 3D du jeu. Ouvre ce lien dans Safari ou Chrome, à jour, ou réessaie.'); const r = document.createElement('button'); r.textContent = 'RÉESSAYER'; r.style.cssText = 'margin-top:14px;padding:14px 26px;border:0;border-radius:14px;background:#ff6a1a;color:#0a0e17;font:italic 900 24px Titre,sans-serif;pointer-events:auto'; r.onclick = () => location.reload(); $('message').after(r); }
 </script>
 </body>
